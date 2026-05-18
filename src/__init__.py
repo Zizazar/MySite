@@ -9,3 +9,7 @@ moment = Moment(app)
 moment.init_app(app)
 
 from src import routes
+from src.utils import load_content
+
+with app.app_context():
+    load_content()

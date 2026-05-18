@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ page_lang }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,6 +16,7 @@
 
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/gh/0x5841524f4e/js-lanyard/lanyard.js"></script>
+    <script src="{{ url_for('static', filename='scripts/main.js') }}"></script>
 
     
     {{ moment.include_moment() }}
@@ -24,8 +25,7 @@
     <meta property="og:title" content="Zizazr's bio" />
     <meta property="og:description" content="Website about me" />
     <meta property="og:url" content="https://zizazr.art/" />
-    <meta property="og:locale" content="ru_RU">
-    <meta property="og:locale:alternate" content="ru_RU">
+    <meta property="og:locale" content="{{ 'ru_RU' if page_lang == 'ru' else 'en_US' }}">
 
 </head>
 
@@ -59,19 +59,6 @@
                 <i class="fa-solid fa-moon toggle_theme_img" aria-hidden="true"></i>
             </div>
         </div>
-        
-        <script>
-            $('.toggle_theme').click(() => {
-                $('.toggle_theme .fa-solid').toggleClass('fa-sun fa-moon rotate');
-            });
-            $('.page_lang').click(() => {
-                jQuery.getJSON("{{ url_for('change_language', l=next_lang) }}", (data) => {
-                    document.cookie = 'lang=' + data.new
-                    location.reload()
-                })
-
-            })
-        </script>
     </header>
     <main>
         <div class="content">
@@ -131,45 +118,10 @@
             
         </div>
         <script>
-            lanyard({
-                userId: "{{ content.discord_id }}",
-                socket: true,
-                onPresenceUpdate: update_discord_data // presenceData
-            })
-
-            const DISCORD_CDN_BASE = "https://cdn.discordapp.com"
-
-            function update_discord_data(data) {
-                $(".discord_name").text(data.discord_user.display_name)
-                $(".discord_avatar")
-                    .attr('src', `${DISCORD_CDN_BASE}/avatars/${data.discord_user.id}/${data.discord_user.avatar}` )
-                    .attr('class', "discord_avatar discord_status_"+ data.discord_status)
-                $(".discord_activities").empty()
-                data.activities.forEach(activity => {
-                    $(".discord_activities").append($("<div>").addClass('discord_activity border').append(
-                        $("<img>").addClass('discord_activity_img').attr('src', `${DISCORD_CDN_BASE}/app-assets/${activity.application_id}/${activity.assets.large_image}.png`),
-                        $("<div>").addClass('discord_activity_info').append(
-                            $("<span>").addClass("discord_activity_name").text(activity.name),
-                            $("<span>").addClass('discord_activity_details').text(activity.details),
-                            $("<span>").addClass('discord_activity_state').text(activity.state),
-                            $("<span>").addClass('discord_activity_time').attr('data-id', activity.id)
-                        )
-                    ))
-                });
-
-                setInterval(() => {
-                    data.activities.forEach(activity => {
-                        var duration = moment.utc(moment().diff(activity.timestamps.start)).format("H:mm:ss");
-                        $(`.discord_activity_time[data-id='${activity.id}']`).html(duration)
-                    });
-                }, 1000)
-                setInterval(() => {
-                    $('.local_date').html(moment().utcOffset(3).format("dddd, MMMM Do YYYY"))
-                    $('.local_time').html(moment().utcOffset(3).format("H:mm:ss"))
-                }, 500)
-                $('.local_time_sector')
-            }
-
+            initApp({
+                changeLangUrl: "{{ url_for('change_language', l=next_lang) }}",
+                discordId: "{{ content.discord_id }}"
+            });
         </script>
         <div class="sidebar">
             <div class="discord_sector border blur">
