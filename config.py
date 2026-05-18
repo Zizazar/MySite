@@ -1,3 +1,8 @@
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 class Config:
-    DEBUG = True
-    LANGUAGES = ['en', 'ru']
+    DEBUG = os.getenv('DEBUG', 'True') == 'True'
+    LANGUAGES = os.getenv('LANGUAGES', 'en,ru').split(',')

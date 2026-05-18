@@ -1,12 +1,51 @@
 from flask import request
 from src import app
+import json
+import os
+import copy
+
+_content_cache = {}
+
+def load_content():
+    global _content_cache
+    data_dir = "data"
+    base_file = os.path.join(data_dir, "content.json")
+
+    if not os.path.exists(base_file):
+        app.logger.error(f"Base content file {base_file} not found.")
+        return
+
+    with open(base_file, encoding='utf-8') as f:
+        base_content = json.load(f)
+
+    _content_cache['base'] = base_content
+
+    for lang in app.config.get('LANGUAGES', []):
+        loc_file = os.path.join(data_dir, f"content.{lang}.json")
+        if os.path.exists(loc_file):
+            with open(loc_file, encoding='utf-8') as f:
+                loc_content = json.load(f)
+            # Use a copy of base content to merge
+            full_content = copy.deepcopy(base_content)
+            _content_cache[lang] = update_json(full_content, loc_content)
+        else:
+            _content_cache[lang] = base_content
+
+def get_cached_content(lang=None):
+    if not _content_cache:
+        load_content()
+    return _content_cache.get(lang or 'base', _content_cache.get('base'))
 
 def get_locale():
     user_lang = request.cookies.get('lang')
     if user_lang in app.config['LANGUAGES']:
         return user_lang
-    else:
-        return request.accept_languages.best_match(app.config['LANGUAGES'])
+
+    match = request.accept_languages.best_match(app.config['LANGUAGES'])
+    if match:
+        return match
+
+    return app.config['LANGUAGES'][0] if app.config['LANGUAGES'] else 'en'
 
 def get_next_lang():
     languages = app.config['LANGUAGES']
